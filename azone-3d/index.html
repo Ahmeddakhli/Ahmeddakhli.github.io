@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A-ZONE Architects — تجربة 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:Cairo,sans-serif;background:#0a0d24;color:#fff;overflow-x:hidden}
+#scene{position:fixed;inset:0;z-index:0}#scene canvas{display:block}
+header{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:linear-gradient(rgba(10,13,36,.85),transparent)}
+.logo{font-size:24px;font-weight:900;letter-spacing:.06em}.logo span{color:#e6c98a}.logo small{display:block;font-size:9px;letter-spacing:.42em;color:#cfd2ea}
+.btn{display:inline-block;background:#d9b26a;color:#10142e;padding:10px 22px;border-radius:40px;font-weight:900;border:0;transition:.25s;font-size:14px}
+.btn:hover{transform:translateY(-2px);background:#fff}.btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.5)}
+#zones{position:fixed;bottom:22px;inset-inline:0;z-index:20;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
+.zone{background:rgba(16,20,46,.78);color:#fff;border:1.5px solid rgba(230,201,138,.55);padding:9px 18px;border-radius:40px;font-weight:800;font-family:inherit;backdrop-filter:blur(8px);transition:.25s}
+.zone:hover{transform:translateY(-3px)}.zone.on{background:#d9b26a;color:#10142e}
+main{position:relative;z-index:10}
+.panel{min-height:100vh;display:flex;align-items:center;padding:110px 6vw 130px;pointer-events:none}
+.panel .box{pointer-events:auto;max-width:520px;background:rgba(13,17,44,.78);border:1px solid rgba(230,201,138,.4);border-radius:24px;padding:34px;backdrop-filter:blur(14px);box-shadow:0 30px 60px rgba(0,0,0,.45);opacity:0;transform:translateY(40px);transition:.8s}
+.panel.in .box{opacity:1;transform:none}
+.kicker{color:#e6c98a;font-weight:900;letter-spacing:.24em;font-size:12px}
+h1,h2{font-size:clamp(30px,4.6vw,52px);line-height:1.3;font-weight:900;margin:10px 0}h1 em,h2 em{color:#e6c98a;font-style:normal}
+p{color:#e8eaf8;font-size:17px}.badge{display:inline-block;border:1px solid #e6c98a;color:#e6c98a;border-radius:30px;padding:2px 13px;font-size:12px;font-weight:800;margin:4px 2px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hint{position:fixed;top:84px;inset-inline-end:5vw;z-index:20;background:rgba(16,20,46,.7);border-radius:30px;padding:6px 16px;font-size:13px;font-weight:700;backdrop-filter:blur(8px)}
+#fallback{display:none;position:fixed;inset:0;z-index:50;background:#10142e;place-items:center;text-align:center;padding:24px}
+@media(max-width:700px){.panel{align-items:flex-end;padding-bottom:150px}.hint{display:none}}
+</style></head><body>
+<div id="scene"></div>
+<header><a class="logo" href="../azone/" style="color:#fff;text-decoration:none">A<span>-</span>ZONE<small>ARCHITECTS · 3D</small></a>
+<div style="display:flex;gap:8px"><a class="btn ghost" href="../azone/">النسخة العادية</a><a class="btn" href="https://wa.me/201009986161" target="_blank" rel="noopener">احجز استشارة</a></div></header>
+<div class="hint">🖱️ اسحب عشان تلف حوالين المكان · انزل لتحت تنتقل بين المناطق</div>
+<main id="main"></main>
+<nav id="zones"></nav>
+<div id="fallback"><div><h2>المتصفح مش قادر يشغل 3D</h2><p style="margin:12px 0">شوف النسخة العادية بكل المميزات.</p><a class="btn" href="../azone/">افتح النسخة العادية</a></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r149/three.min.js"></script>
+<script>
+const ZONES=[
+{key:'خارجي',title:'مساحات مصممة للعيش فيها، <em>ومبنية لتدوم</em>',kick:'A-ZONE · منذ 2009',
+body:'دي نسخة الموقع كله بتقنية 3D: انزل لتحت أو اضغط المناطق تحت، والكاميرا هتتحرك بيك جوه المشروع — من الواجهة للعيادة للأثاث للحديقة.',
+badges:['معماري','داخلي','طبي','أثاث مخصوص','لاندسكيب'],cam:[26,15,34],look:[0,5,0]},
+{key:'الريسبشن',title:'ريسبشن يتنفس <em>نور طبيعي</em>',kick:'تصميم داخلي',
+body:'إضاءة مدروسة، خامات دافية، وأثاث مخصوص بالمقاس. في الموقع الحقيقي كل منطقة تفتح مشاريع حقيقية شبهها بصورها وتفاصيلها.',
+badges:['قبل / بعد','Hotspots خامات','Moodboard'],cam:[42,7,17],look:[42,3,0]},
+{key:'العيادة',title:'تصميم طبي <em>يخدم التشغيل</em>',kick:'نقطة قوة A-Zone',
+body:'مسارات مرضى وأطباء من غير تقاطع، خامات تتحمل التعقيم، ووحدة استقبال مخصوص — ده اللي المنافسين مش مركزين عليه.',
+badges:['حركة مدروسة','تعقيم سهل','استقبال مخصوص'],cam:[-42,7,18],look:[-42,3,0]},
+{key:'الأثاث',title:'قطعة واحدة <em>بمقاس مكانك</em>',kick:'أثاث مخصوص',
+body:'Configurator تختار العرض والخامة واللون، وتتولد مواصفات وطلب سعر. جرّبه في النسخة العادية.',
+badges:['مقاسات حرة','خامات حقيقية','طلب سعر'],cam:[0,6,52],look:[0,3,34]},
+{key:'الحديقة',title:'لاندسكيب <em>يعيش طول السنة</em>',kick:'خارجي وحمام سباحة',
+body:'زراعة مناسبة للمناخ، تظليل مدروس، وإضاءة ليلية آمنة — صيانة سهلة من أول يوم.',
+badges:['حمام سباحة','تظليل','إضاءة ليلية'],cam:[-26,13,36],look:[-14,2,8]},
+{key:'ابدأ مشروعك',title:'عندك مشروع؟ <em>نبدأ باستشارة</em>',kick:'طلب استشارة مؤهل',
+body:'نوع المشروع والمكان والمساحة والمرحلة والميزانية التقريبية — وبعدها بوابة عميل تتابع بيها الاعتمادات والميزانية والتنفيذ.',
+badges:['بوابة عميل','اعتمادات موثقة','متابعة ميزانية'],cam:[0,20,58],look:[0,6,0]}];
+const main=document.getElementById('main'),nav=document.getElementById('zones');
+main.innerHTML=ZONES.map((z,i)=>`<section class="panel" data-i="${i}"><div class="box">
+<div class="kicker">${z.kick}</div>${i===0?`<h1>${z.title}</h1>`:`<h2>${z.title}</h2>`}<p>${z.body}</p>
+<div style="margin-top:12px">${z.badges.map(b=>`<span class="badge">${b}</span>`).join('')}</div>
+<div class="cta">${i===ZONES.length-1?`<a class="btn" href="../azone/#contact">املأ طلب الاستشارة</a><a class="btn ghost" href="https://wa.me/201009986161" target="_blank" rel="noopener">واتساب مباشر</a>`
+:`<button class="btn" onclick="go(${i+1})">المنطقة اللي بعدها ↓</button><a class="btn ghost" href="../azone/">كل المميزات</a>`}</div>
+</div></section>`).join('');
+nav.innerHTML=ZONES.map((z,i)=>`<button class="zone${i===0?' on':''}" onclick="go(${i})">${z.key}</button>`).join('');
+let current=0;
+function go(i){document.querySelectorAll('.panel')[i].scrollIntoView({behavior:'smooth'})}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');current=+e.target.dataset.i;
+document.querySelectorAll('.zone').forEach((b,j)=>b.classList.toggle('on',j===current))}}),{threshold:.45});
+document.querySelectorAll('.panel').forEach(p=>io.observe(p));
+
+if(!window.THREE){document.getElementById('fallback').style.display='grid'}
+else{
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.getElementById('scene').appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1233);scene.fog=new THREE.Fog(0x0d1233,70,170);
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,400);camera.position.set(...ZONES[0].cam);
+scene.add(new THREE.HemisphereLight(0xdfe6ff,0x2a2118,.95));
+const sun=new THREE.DirectionalLight(0xffe3b3,1.5);sun.position.set(35,48,25);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
+const M={navy:new THREE.MeshStandardMaterial({color:0x1a2050,roughness:.7}),wall:new THREE.MeshStandardMaterial({color:0xf2ecdd,roughness:.9}),
+gold:new THREE.MeshStandardMaterial({color:0xd9b26a,roughness:.35,metalness:.55}),wood:new THREE.MeshStandardMaterial({color:0x8a5a33,roughness:.8}),
+dark:new THREE.MeshStandardMaterial({color:0x2b2b33,roughness:.6}),glass:new THREE.MeshStandardMaterial({color:0x9fd4e8,roughness:.1,metalness:.4,transparent:true,opacity:.75}),
+warm:new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb85c,emissiveIntensity:.9}),
+green:new THREE.MeshStandardMaterial({color:0x2e6b3e,roughness:.95}),trunk:new THREE.MeshStandardMaterial({color:0x5c3a1e,roughness:1}),
+white:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85}),teal:new THREE.MeshStandardMaterial({color:0x2a9d8f,roughness:.6}),
+pool:new THREE.MeshStandardMaterial({color:0x2e9fd8,roughness:.15,metalness:.2,transparent:true,opacity:.9}),
+ground:new THREE.MeshStandardMaterial({color:0x232a4d,roughness:1}),sand:new THREE.MeshStandardMaterial({color:0xd8c9a3,roughness:1})};
+function box(w,h,d,mat,x,y,z,ry=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function cyl(rt,rb,h,mat,x,y,z){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function tree(x,z,s=1){cyl(.22*s,.3*s,2.4*s,M.trunk,x,1.2*s,z);
+const c=new THREE.Mesh(new THREE.ConeGeometry(1.7*s,4.4*s,10),M.green);c.position.set(x,4.4*s,z);c.castShadow=true;scene.add(c);
+const c2=new THREE.Mesh(new THREE.SphereGeometry(1.5*s,14,12),M.green);c2.position.set(x+.8*s,3.4*s,z+.4*s);c2.castShadow=true;scene.add(c2)}
+const ground=new THREE.Mesh(new THREE.CircleGeometry(95,48),M.ground);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+box(150,.3,10,M.sand,0,.15,26); // promenade
+// Villa exterior (center)
+box(24,1,20,M.sand,0,.5,0);
+box(20,9,16,M.wall,0,5.5,-2);box(21,.8,17,M.navy,0,10.4,-2);
+box(12,6,12,M.wall,-3,13.8,-3);box(13,.7,13,M.gold,-3,17.1,-3);
+for(let i=0;i<4;i++){box(3,5,.3,M.warm,-7.5+i*5,5.5,6.15);box(3.4,.35,.4,M.gold,-7.5+i*5,8.2,6.15)}
+for(let i=0;i<3;i++)box(2.6,3.6,.3,M.glass,-7+i*4.4,13.8,3.15);
+box(4,7,.4,M.wood,6,4.5,6.15);box(10,.5,5,M.navy,6,8.4,8); // door + canopy
+[-9,9].forEach(x=>cyl(.45,.45,8,M.wall,x,4.5,8));
+box(16,.4,7,M.pool,-2,.75,14);box(17,.5,8,M.white,-2,.45,14); // pool
+[[-16,10],[16,12],[-18,-6],[18,-8],[13,20],[-14,20]].forEach(p=>tree(p[0],p[1],1.15));
+// Living room set (x=+42)
+box(26,.5,20,M.sand,42,.25,0);box(26,11,.6,M.wall,42,5.5,-9);box(.6,11,20,M.wall,29.5,5.5,0);
+box(10,.35,6,new THREE.MeshStandardMaterial({color:0xb8543f,roughness:1}),42,.7,2); // rug
+box(9,1.6,3.4,M.teal,42,1.5,-4);box(9,2.6,.8,M.teal,42,2.6,-5.8);
+[-4.8,4.8].forEach(dx=>box(1.2,2.4,3.4,M.teal,42+dx,1.9,-4));
+box(5,.35,2.2,M.wood,42,1.15,1.5);[-2.2,2.2].forEach(dx=>box(.3,1.1,.3,M.dark,42+dx,.55,1.5));
+box(7,4.4,.3,M.dark,42,4.6,-8.6);box(6.4,3.9,.1,M.warm,42,4.6,-8.4); // art wall
+cyl(.16,.16,5,M.gold,35.5,2.5,-6);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.85,16,12),M.warm);lamp.position.set(35.5,5.4,-6);scene.add(lamp);
+tree(52,6,.9);box(4,3.4,1.4,M.wood,50,2.2,-7.5);
+// Clinic set (x=-42)
+box(26,.5,20,M.white,-42,.25,0);box(26,11,.6,M.white,-42,5.5,-9);box(.6,11,20,M.white,-29.5,5.5,0);
+box(9,2.6,2.6,M.white,-42,1.8,-3);box(9.4,.35,3,M.gold,-42,3.3,-3); // reception
+box(6,3.2,.25,M.teal,-42,6.4,-8.6);box(.9,2.4,.2,M.white,-42,6.4,-8.4);box(2.4,.9,.2,M.white,-42,6.4,-8.4); // cross sign
+for(let i=0;i<4;i++){box(2.2,1.1,2.2,M.teal,-50+i*3.4,1.05,3.5);box(2.2,2.2,.5,M.teal,-50+i*3.4,2,4.6)}
+box(5,1.4,2,M.white,-34,1.2,-5);cyl(.9,.9,3.4,M.glass,-52,2.2,-6);tree(-52,7,.85);
+// Furniture showroom (z=+34)
+box(26,.5,18,M.sand,0,.25,34);box(26,10,.6,M.navy,0,5,43);
+const cols=[0x8a5a33,0x1a2050,0x5c6650,0xb8a88f];
+cols.forEach((c,i)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.75});
+box(4.6,2.6,1.6,m,-9+i*6,1.8,36);box(4.6,.4,1.8,M.gold,-9+i*6,3.3,36)});
+box(7,1.8,2.6,M.wood,0,1.4,30); // hero piece
+// Garden extras
+[[-24,18],[-20,26],[22,24],[26,14]].forEach(p=>tree(p[0],p[1],1.3));
+for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const r=62+Math.sin(i*3)*8;
+const s=new THREE.Mesh(new THREE.SphereGeometry(.35,8,8),M.warm);s.position.set(Math.cos(a)*r,1.2,Math.sin(a)*r);scene.add(s)}
+// stars / particles
+const pg=new THREE.BufferGeometry(),pts=[];
+for(let i=0;i<700;i++)pts.push((Math.random()-.5)*260,18+Math.random()*70,(Math.random()-.5)*260);
+pg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+scene.add(new THREE.Points(pg,new THREE.PointsMaterial({color:0xe6c98a,size:.55,transparent:true,opacity:.8})));
+let dragX=0,dragY=0,tx=0,ty=0,down=false,lx=0,ly=0;
+addEventListener('pointerdown',e=>{down=true;lx=e.clientX;ly=e.clientY});
+addEventListener('pointerup',()=>down=false);
+addEventListener('pointermove',e=>{if(!down)return;tx+=(e.clientX-lx)*.0035;ty=Math.max(-.35,Math.min(.35,ty+(e.clientY-ly)*.002));lx=e.clientX;ly=e.clientY});
+const camPos=new THREE.Vector3(...ZONES[0].cam),lookAt=new THREE.Vector3(...ZONES[0].look);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();
+dragX+=(tx-dragX)*.06;dragY+=(ty-dragY)*.06;
+const z=ZONES[current],target=new THREE.Vector3(...z.cam),look=new THREE.Vector3(...z.look);
+const ang=dragX+Math.sin(t*.12)*.05,off=target.clone().sub(look);
+const rot=new THREE.Matrix4().makeRotationY(ang);off.applyMatrix4(rot);off.y+=dragY*14+Math.sin(t*.5)*.35;
+camPos.lerp(look.clone().add(off),.045);lookAt.lerp(look,.06);
+camera.position.copy(camPos);camera.lookAt(lookAt);
+lamp.material.emissiveIntensity=.85+Math.sin(t*2.4)*.18;
+renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}
+</script></body></html>
